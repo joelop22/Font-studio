@@ -1,50 +1,75 @@
-# Font Studio
+# TYPEVA 0.1.0
 
-**Letters, made yours.**
+**Words into works.**
 
-Second design direction for a custom font and typography editor. This design milestone contains branding, editable SVG logo assets, and 27 desktop screen/dialog concepts across 13 boards. It is a design package, not a working font editor.
+A working local-first font and typography editor, with a Windows desktop wrapper. Projects and artwork remain on your device; no account, paid storage, AI service or cloud upload is needed.
 
-## Review all windows
+## Working features
 
-Open `all-windows.html` for the searchable screen gallery, image enlargement, keyboard navigation and implementation notes. It covers 27 screens and states across 13 boards, including the existing dashboard and editor. The gallery is responsive for reviewing concepts on a phone; the designed product remains desktop-focused.
+- Word Designer: compose Latin text from bundled or imported OTF/TTF fonts, then edit individual outline objects.
+- Font Studio: draw Latin glyphs, import outlined SVG, seed from a reference font, or import Latin glyphs from an existing font.
+- Select/move, rectangle, ellipse, pen polygons, freehand filled strokes and node/curve-handle editing. Convert a straight segment to a cubic curve.
+- Position, scale, rotation, fill, stroke, opacity, visibility, layer duplication and deletion.
+- Whole-letter, position, scale and individual-node locking.
+- Collect unique title letters into a new font project; repeated characters use the last occurrence and are normalised to a 700-unit cap height.
+- Poster context preview, locked by default and deliberately excluded from export unless selected.
+- Built-in and user-saved flourish library; insertion creates an independent editable copy.
+- IndexedDB autosave, downloadable `.typeva` projects, workspace backups, undo/redo and named snapshots.
+- SVG outlines, transparent PNG, layered raster PSD, and installable OTF containing designed glyphs.
+- Local font-width controls, composition kerning, type preview, dark/light interface and keyboard shortcuts.
+- A bundled-font build with offline browser caching and Tauri desktop packaging.
 
-- [All windows gallery](all-windows.html)
-- [Window specification](WINDOWS.md)
-- [Word Designer concept](WORD-DESIGNER.md)
-- [Machine-readable screen map](screen-map.json)
+## Run locally
 
-## Review the identity
+Requires Node 24.
 
-Open `index.html` in a browser. No install or build is required. It presents the second identity, glyph editor and dashboard concepts with an image zoom dialog. Original boards remain available through the footer. The page optionally loads Instrument Serif and Manrope from Google Fonts, with local font fallbacks.
+```sh
+npm ci
+npm run dev
+```
 
-- [Second brand identity](design/v2/brand-identity.png)
-- [Second glyph editor](design/v2/glyph-editor.png)
-- [Second dashboard](design/v2/dashboard.png)
-- [Second-direction specification](DESIGN-V2.md)
-- [Publishing plan](PUBLISHING.md)
+Build and serve the browser version:
 
-The PNG boards are generated visual concepts, so small UI labels and controls are illustrative. The SVG marks are manually constructed editable interpretations for implementation. They are not traced pixel-for-pixel from the boards. “FS Grotesk” on the identity board is a specimen label, not a font supplied with this package.
+```sh
+npm test
+npm run build
+npm run preview
+```
 
-## Current logo assets
+The `dist/` folder is a static website suitable for free static hosting. Offline web use requires one successful online load and service-worker installation on HTTPS or localhost. Native Windows builds package the frontend locally.
 
-- `assets/brand/v2/mark.svg` — simplified f symbol
-- `assets/brand/v2/app-icon.svg` — second-direction app icon
-- `assets/brand/v2/wordmark.svg` — lowercase Instrument Serif live-text wordmark with serif fallback
+## Windows
 
-## Archived first-direction logo assets
+The `Build TYPEVA for Windows` GitHub Actions workflow runs tests and builds a Tauri NSIS `.exe` installer plus the application executable. Successful runs expose a `TYPEVA-0.1.0-Windows-x64` artifact under Actions.
 
-- `assets/brand/mark-dark.svg` — dark mark for light surfaces
-- `assets/brand/mark-light.svg` — ivory mark for dark surfaces
-- `assets/brand/mark-lime.svg` — lime mark for dark surfaces
-- `assets/brand/app-icon.svg` — rounded app icon
-- `assets/brand/wordmark.svg` — horizontal lockup; text uses a system-font fallback and should be outlined in a vector editor before final print production
+To compile on Windows, install Rust and the Tauri Windows prerequisites, then run:
 
-## Product scope
+```sh
+npm ci
+npm run tauri build -- --bundles nsis
+```
 
-Font Studio will connect two workflows: designing reusable font glyphs and composing one-off typography. Planned features include a vector editor, glyph grid, spacing / kerning, live previews, reusable components, per-letter transformations, layers, and local project storage.
+The desktop build uses Windows WebView2. The setup package detects the runtime; a machine without it may need internet access during initial setup. The application itself works offline after installation. The portable application executable also requires the WebView2 runtime. Windows artifacts are unsigned in this first release.
 
-No font, PSD, PNG or AI export engine is implemented in this milestone. Initial production targets are PNG, SVG and OTF; layered PSD follows. AI interoperability starts with opening SVG/PDF in Illustrator and saving as AI. Native AI output remains a separate integration task.
+## Format details and current limits
 
-## Local design review
+- OTF export writes outlines, Unicode mappings, advances, space and `.notdef`; it exports a partial character set and blocks open contours. Composition kerning is not yet written into the exported OTF.
+- PNG is flattened. PSD has individual named **raster layers**, not live type or vector shapes. SVG has editable vector paths.
+- Adobe-native AI export, PDF, advanced warps/joins, complete Malayalam shaping, variable fonts and cloud sync are not implemented.
+- Photoshop and Illustrator companion integration is separate host-specific work. The main application does not claim those integrations are already verified.
+- First release supports Latin per-character outline composition. Imported complex-script fonts are not equivalent to full shaping support.
+- Project files may include poster/reference images. Browser storage depends on available device space; keep downloadable project backups. Imported font binaries are not embedded in projects; existing outlines reopen, but regenerating a word with the same imported font requires importing it again.
 
-Open `index.html`, or serve this folder with `python3 -m http.server 8000` and open http://localhost:8000. The review page works without build dependencies and falls back to local fonts when optional Google Fonts CSS is unavailable. Its PNG links require keeping the `design/` folder alongside it.
+## Validation
+
+Nine automated geometry/font/import tests verify font round-tripping, closed contours, SVG path normalisation, word collection, fitting, context export, project validation and lock persistence. Browser checks verified local reopening, position locks, flourish reuse, poster exclusion, SVG/PNG/PSD/OTF downloads and a 390px layout. The exported PSD was independently parsed to confirm its dimensions and eight named layers.
+
+## Branding and earlier design work
+
+TYPEVA is pronounced **TYPE-vuh**. The current ribbon-T implementation is `public/typeva-icon.svg`. The brand wordmark uses the bundled Manrope family.
+
+Earlier Font Studio explorations and screen boards remain in `design/`, `all-windows.html`, `design-identity.html`, and the design documents for reference. Those are historical visual concepts and include planned features beyond the current editor. `index.html` now opens the real TYPEVA application.
+
+## Third-party assets
+
+Manrope and Instrument Serif include their OFL notices under `public/fonts/`. Bundled DejaVu fonts include their license in the same folder. JavaScript dependency notices are in `public/licenses/`. When modifying or distributing a font you import, retain the applicable source-font license and comply with its naming requirements.
