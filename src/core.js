@@ -1,7 +1,8 @@
 import opentype from 'opentype.js';
 import svgpath from 'svgpath';
 
-export const clone = value => JSON.parse(JSON.stringify(value));
+// Preserve immutable image strings across undo states instead of re-serialising them.
+export const clone = value => value === null || typeof value !== 'object' ? value : Array.isArray(value) ? value.map(clone) : Object.fromEntries(Object.entries(value).map(([key,item]) => [key,clone(item)]));
 export const uid = () => globalThis.crypto.randomUUID();
 export const LATIN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?.,:;-+&@()';
 export const finite = (v, fallback = 0) => Number.isFinite(Number(v)) ? Number(v) : fallback;
