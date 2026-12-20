@@ -56,13 +56,13 @@ The desktop build uses Windows WebView2. The setup package detects the runtime; 
 - OTF export writes outlines, Unicode mappings, advances, space and `.notdef`; it exports a partial character set and blocks open contours. Composition kerning is not yet written into the exported OTF.
 - PNG is flattened. PSD has individual named **raster layers**, not live type or vector shapes. SVG has editable vector paths.
 - Adobe-native AI export, PDF, advanced warps/joins, complete Malayalam shaping, variable fonts and cloud sync are not implemented.
-- Photoshop and Illustrator companion integration is separate host-specific work. The main application does not claim those integrations are already verified.
+- Development bridge sources are included under `integrations/`: an Illustrator SVG-import script and a Photoshop UXP Smart Object panel. They require host-app testing and are not packaged or verified Adobe plugins. See `integrations/README.md`.
 - First release supports Latin per-character outline composition. Imported complex-script fonts are not equivalent to full shaping support.
 - Project files may include poster/reference images. Browser storage depends on available device space; keep downloadable project backups. Imported font binaries are not embedded in projects; existing outlines reopen, but regenerating a word with the same imported font requires importing it again.
 
 ## Validation
 
-Nine automated geometry/font/import tests verify font round-tripping, closed contours, SVG path normalisation, word collection, fitting, context export, project validation and lock persistence. Browser checks verified local reopening, position locks, flourish reuse, poster exclusion, SVG/PNG/PSD/OTF downloads and a 390px layout. The exported PSD was independently parsed to confirm its dimensions and eight named layers.
+Nine automated geometry/font/import tests verify font round-tripping, closed contours, SVG path normalisation, word collection, fitting, context export, project validation and lock persistence. Browser checks verified local reopening, position locks, flourish reuse, poster exclusion, SVG/PNG/PSD/OTF downloads and a 390px layout. The exported PSD was independently parsed to confirm its dimensions and eight named layers. A production-build check also verified offline reload, blank-glyph drawing, node dragging, conversion to cubic curves and named snapshots with networking disabled.
 
 ## Branding and earlier design work
 

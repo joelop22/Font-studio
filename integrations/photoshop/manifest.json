@@ -1,0 +1,10 @@
+{
+  "manifestVersion": 5,
+  "id": "studio.typeva.photoshop.dev",
+  "name": "TYPEVA Companion",
+  "version": "0.1.0",
+  "main": "index.html",
+  "host": {"app":"PS","minVersion":"24.0.0","data":{"apiVersion":2}},
+  "entrypoints": [{"type":"panel","id":"typeva-panel","label":{"default":"TYPEVA"},"minimumSize":{"width":260,"height":300},"preferredDockedSize":{"width":290,"height":430},"preferredFloatingSize":{"width":320,"height":450}}],
+  "requiredPermissions": {"localFileSystem":"request"}
+}
