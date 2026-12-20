@@ -1,7 +1,7 @@
 {
-  "version": "0.3-design",
+  "version": "0.4-design",
   "status": "Visual concepts; no working font or artwork editor",
-  "surface_count": 26,
+  "surface_count": 27,
   "boards": [
     {
       "id": "dashboard",
@@ -100,6 +100,20 @@
         {
           "name": "Appearance & effects",
           "note": "Adjust layered fills, stroke and shadow. Keep effects editable in the native project. Rasterize only effects that the chosen export cannot represent."
+        }
+      ]
+    },
+    {
+      "id": "word-designer",
+      "title": "Word Designer",
+      "category": "Compose",
+      "image": "design/v2/windows/11-word-designer.png",
+      "alt": "Word Designer with an expressive ESTELLA title, editable letter layers, shape controls and three style variations.",
+      "description": "Create expressive typography by composing words and reshaping individual letter occurrences.",
+      "screens": [
+        {
+          "name": "Word Designer",
+          "note": "Enter text, choose a layout, preserve a live-text source and convert a copy to outlines for path editing. Join letters, add swashes and compare editable style variations. Title edits do not automatically modify the source font. Shape and export engines remain to be implemented."
         }
       ]
     },

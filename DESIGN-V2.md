@@ -52,4 +52,4 @@ The primary identity is a lowercase serif wordmark. A single sculptural f with a
 
 ## Current status
 
-The second direction now covers 26 desktop screens and dialog states across 12 visual boards. See `all-windows.html`, `WINDOWS.md` and `screen-map.json`. It includes the typography composer, effects, imports, spacing, kerning, previews, libraries, exports, preferences, snapshots, first-visit and recovery states. The first direction remains archived. No drawing or font-export engine has been built. The publishing plan remains web app, then installable PWA, with a possible Windows package later.
+The second direction now covers 27 desktop screens and dialog states across 13 visual boards. See `all-windows.html`, `WINDOWS.md` and `screen-map.json`. It includes the typography composer, effects, imports, spacing, kerning, previews, libraries, exports, preferences, snapshots, first-visit and recovery states. The first direction remains archived. No drawing or font-export engine has been built. The publishing plan remains web app, then installable PWA, with a possible Windows package later.

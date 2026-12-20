@@ -1,6 +1,6 @@
 # Font Studio — complete desktop window concepts
 
-**26 screens and dialog states across 12 boards.** This is the design specification for the local-first desktop web editor. `all-windows.html` is a searchable review gallery; it does not implement the editor or export engines.
+**27 screens and dialog states across 13 boards.** This is the design specification for the local-first desktop web editor. `all-windows.html` is a searchable review gallery; it does not implement the editor or export engines.
 
 The visual direction uses an Instrument Serif-inspired brand, Manrope-inspired UI text, soft black, warm paper and lavender. Generated artwork is illustrative: glyph counts, progress, dimensions, codepoints, sample font metadata and filenames must be computed from real data in the product. Image labels are not a substitute for the behavior notes below.
 
@@ -13,6 +13,7 @@ The visual direction uses an Instrument Serif-inspired brand, Manrope-inspired U
 | Project & overview | New project; Font overview | [PNG](design/v2/windows/01-project-and-overview.png) |
 | Import & trace | Import SVG; Trace reference | [PNG](design/v2/windows/02-import-and-trace.png) |
 | Spacing & kerning | Spacing; Kerning | [PNG](design/v2/windows/03-spacing-and-kerning.png) |
+| Word Designer | Word Designer | [PNG](design/v2/windows/11-word-designer.png) |
 | Lettering & effects | Typography composer; Appearance & effects | [PNG](design/v2/windows/04-lettering-and-effects.png) |
 | Preview & font details | Live type tester; Font details | [PNG](design/v2/windows/05-preview-and-font-details.png) |
 | Library & components | Library; Components | [PNG](design/v2/windows/06-library-and-components.png) |
@@ -20,6 +21,10 @@ The visual direction uses an Instrument Serif-inspired brand, Manrope-inspired U
 | Settings & history | Preferences; Project history | [PNG](design/v2/windows/08-settings-and-history.png) |
 | Dialogs & export states | Unsaved changes; Delete project; Review missing characters; Export progress; Export ready; Import error | [PNG](design/v2/windows/09-dialogs-and-states.png) |
 | First visit & recovery | First visit / empty studio; Local save recovery | [PNG](design/v2/windows/10-first-visit-and-recovery.png) |
+
+## Word Designer addition
+
+The dedicated Word Designer screen supplements the initial typography-composer and effects concepts. It focuses on expressive title lettering, per-letter outlines, swashes, joining, layout choices and editable variations. See [Word Designer](WORD-DESIGNER.md) for live-text / outline-state rules and export scope.
 
 ## Screen behavior
 
@@ -152,4 +157,4 @@ Start cleanly on a new device and protect work when local saving fails.
 
 This is the full first-pass desktop screen set for the proposed local-first product. No account or mandatory sign-in is required. Cloud sync, collaboration, full Malayalam font-authoring controls, variable fonts and detailed mobile editing are later product work and are not represented as completed screens here. The current trace design is manual; automated vectorization is future work.
 
-The gallery has 10 newly generated multi-screen boards, plus the existing dashboard and glyph-editor boards. It is navigable, searchable and downloadable; its screen images are static concepts, not a working app.
+The gallery has 11 newly generated concept boards, plus the existing dashboard and glyph-editor boards. It is navigable, searchable and downloadable; its screen images are static concepts, not a working app.
