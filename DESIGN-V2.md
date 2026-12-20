@@ -52,4 +52,4 @@ The primary identity is a lowercase serif wordmark. A single sculptural f with a
 
 ## Current status
 
-This milestone updates the identity, dashboard and glyph-editor concepts. Typography composer and export screens in the first direction remain archived examples; they need a dedicated second-direction pass when implementing those workflows. No drawing or font-export engine has been built. The publishing plan remains web app, then installable PWA, with a possible Windows package later.
+The second direction now covers 26 desktop screens and dialog states across 12 visual boards. See `all-windows.html`, `WINDOWS.md` and `screen-map.json`. It includes the typography composer, effects, imports, spacing, kerning, previews, libraries, exports, preferences, snapshots, first-visit and recovery states. The first direction remains archived. No drawing or font-export engine has been built. The publishing plan remains web app, then installable PWA, with a possible Windows package later.

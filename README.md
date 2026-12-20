@@ -2,9 +2,17 @@
 
 **Letters, made yours.**
 
-Second design direction for a custom font and typography editor. This first milestone contains branding, editable SVG logo assets, and high-fidelity UI concepts. It is a design package, not a working font editor.
+Second design direction for a custom font and typography editor. This design milestone contains branding, editable SVG logo assets, and 26 desktop screen/dialog concepts across 12 boards. It is a design package, not a working font editor.
 
-## Review the designs
+## Review all windows
+
+Open `all-windows.html` for the searchable screen gallery, image enlargement, keyboard navigation and implementation notes. It covers 26 screens and states across 12 boards, including the existing dashboard and editor. The gallery is responsive for reviewing concepts on a phone; the designed product remains desktop-focused.
+
+- [All windows gallery](all-windows.html)
+- [Window specification](WINDOWS.md)
+- [Machine-readable screen map](screen-map.json)
+
+## Review the identity
 
 Open `index.html` in a browser. No install or build is required. It presents the second identity, glyph editor and dashboard concepts with an image zoom dialog. Original boards remain available through the footer. The page optionally loads Instrument Serif and Manrope from Google Fonts, with local font fallbacks.
 
