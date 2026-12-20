@@ -1,22 +1,28 @@
 # Font Studio
 
-**Make every letter yours.**
+**Letters, made yours.**
 
-Design direction for a custom font and typography editor. This first milestone contains branding, editable SVG logo assets, and high-fidelity UI concepts. It is a design package, not a working font editor.
+Second design direction for a custom font and typography editor. This first milestone contains branding, editable SVG logo assets, and high-fidelity UI concepts. It is a design package, not a working font editor.
 
 ## Review the designs
 
-Open `index.html` in a browser. No install or build is required. It presents the identity, glyph editor, and dashboard / typography / export concepts with an image zoom dialog.
+Open `index.html` in a browser. No install or build is required. It presents the second identity, glyph editor and dashboard concepts with an image zoom dialog. Original boards remain available through the footer. The page optionally loads Instrument Serif and Manrope from Google Fonts, with local font fallbacks.
 
-- [Brand identity](design/brand-identity.png)
-- [Glyph editor](design/glyph-editor.png)
-- [Other workspaces](design/workspaces.png)
-- [Brand and interface specification](BRANDING.md)
+- [Second brand identity](design/v2/brand-identity.png)
+- [Second glyph editor](design/v2/glyph-editor.png)
+- [Second dashboard](design/v2/dashboard.png)
+- [Second-direction specification](DESIGN-V2.md)
 - [Publishing plan](PUBLISHING.md)
 
 The PNG boards are generated visual concepts, so small UI labels and controls are illustrative. The SVG marks are manually constructed editable interpretations for implementation. They are not traced pixel-for-pixel from the boards. “FS Grotesk” on the identity board is a specimen label, not a font supplied with this package.
 
-## Logo assets
+## Current logo assets
+
+- `assets/brand/v2/mark.svg` — simplified f symbol
+- `assets/brand/v2/app-icon.svg` — second-direction app icon
+- `assets/brand/v2/wordmark.svg` — lowercase Instrument Serif live-text wordmark with serif fallback
+
+## Archived first-direction logo assets
 
 - `assets/brand/mark-dark.svg` — dark mark for light surfaces
 - `assets/brand/mark-light.svg` — ivory mark for dark surfaces
@@ -32,4 +38,4 @@ No font, PSD, PNG or AI export engine is implemented in this milestone. Initial 
 
 ## Local design review
 
-Open `index.html`, or serve this folder with `python3 -m http.server 8000` and open http://localhost:8000. The review page has no external dependencies. Its PNG links require keeping the `design/` folder alongside it.
+Open `index.html`, or serve this folder with `python3 -m http.server 8000` and open http://localhost:8000. The review page works without build dependencies and falls back to local fonts when optional Google Fonts CSS is unavailable. Its PNG links require keeping the `design/` folder alongside it.
