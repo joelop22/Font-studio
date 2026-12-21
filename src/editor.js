@@ -20,7 +20,7 @@ export class EditorController{
   document.addEventListener('change',e=>{if(e.target.dataset.editfield)this.setting(e.target);});
   document.addEventListener('input',e=>{if(e.target.dataset.editfield&&['number','range'].includes(e.target.type))this.setting(e.target,true);});
  }
- get p(){return this.s.project;}get settings(){return this.p.editorSettings||(this.p.editorSettings=editorSettings());}get item(){return this.p?.items.find(i=>i.id===this.s.selection);}get active(){return this.p&&['draw','word'].includes(this.s.view);}get view(){return this.p.editorViewport;}
+ get p(){return this.s.project;}get settings(){return this.p.editorSettings||(this.p.editorSettings=editorSettings());}get item(){return this.p?.items.find(i=>i.id===this.s.selection);}get active(){return this.p&&['draw','word'].includes(this.s.view);}get view(){return this.p.editorViewport||(this.p.editorViewport={scale:1,cx:500,cy:500,fit:true});}
  prepare(){this.nodes=[];this.drag=null;this.drawing=null;this.p.editorSettings=editorSettings(this.p.editorSettings);this.p.editorGlyphs||={};this.p.guides||=[];this.p.editorViewport||={scale:1,cx:500,cy:500,fit:true};}
  reference(){return this.s.fonts[this.settings.referenceFace];}
  initialiseGlyph(){const p=this.p;if(p.mode!=='font')return false;const char=p.activeChar;
