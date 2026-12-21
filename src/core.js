@@ -1,5 +1,6 @@
 import opentype from 'opentype.js';
 import svgpath from 'svgpath';
+import {editorProjectData,strokeData} from './editor-state.js';
 
 // Preserve immutable image strings across undo states instead of re-serialising them.
 export const clone = value => value === null || typeof value !== 'object' ? value : Array.isArray(value) ? value.map(clone) : Object.fromEntries(Object.entries(value).map(([key,item]) => [key,clone(item)]));
@@ -9,7 +10,7 @@ export const finite = (v, fallback = 0) => Number.isFinite(Number(v)) ? Number(v
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, finite(v)));
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function newProject(mode = 'word', name = mode === 'font' ? 'Untitled font' : 'Untitled lettering') {
-  return {schema:'typeva',version:1,id:uid(),name,mode,width:1600,height:900,background:'#f5f2ec',items:[],glyphs:{},kerning:{},font:{family:'TYPEVA Custom',style:'Regular'},activeChar:'A',createdAt:Date.now(),updatedAt:Date.now()};
+  return {schema:'typeva',version:1,id:uid(),name,mode,width:1600,height:900,background:'#f5f2ec',items:[],glyphs:{},kerning:{},font:{family:'TYPEVA Custom',style:'Regular'},editorGlyphs:{},guides:[],activeChar:'A',createdAt:Date.now(),updatedAt:Date.now()};
 }
 export function validateCommands(commands) {
   if (!Array.isArray(commands) || commands.length > 30000) throw Error('This path is too large or invalid.');
@@ -35,15 +36,19 @@ export function validateProject(input) {
   for (const [char,g] of entries) {
     if([...char].length!==1)throw Error('Glyph mapping must be a single Unicode character.');
     p.glyphs[char]={commands:validateCommands(g.commands),advanceWidth:clamp(g.advanceWidth,50,5000)};
+    if(Array.isArray(g.items)&&g.items.length<=500)p.glyphs[char].items=g.items.filter(i=>i.type==='path').map(validateItem);
   }
   for (const [pair,value] of Object.entries(input.kerning||{}).slice(0,5000)) if([...pair].length===2)p.kerning[pair]=clamp(value,-1000,1000);
   if (input.referenceImage && typeof input.referenceImage==='string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(input.referenceImage) && input.referenceImage.length<24000000)p.referenceImage=input.referenceImage;
+  Object.assign(p,editorProjectData(input));
   p.referenceOpacity=clamp(input.referenceOpacity??0.25,0,1);p.glyphAdvanceWidth=clamp(input.glyphAdvanceWidth??800,50,5000);p.textSource=String(input.textSource||'ESTELLA').slice(0,80);p.typeface=['display','sans','serif','imported'].includes(input.typeface)?input.typeface:'display';return p;
 }
 export function validateItem(item) {
   const image=item.type==='image';
   if(image && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.src||'') || item.src.length>24000000))throw Error('Only embedded PNG, JPEG and WebP images are supported.');
   const out={id:uid(),type:image?'image':'path',name:String(item.name||'Path').slice(0,100),char:String(item.char||'').slice(0,2),x:clamp(item.x??0,-50000,50000),y:clamp(item.y??0,-50000,50000),scaleX:clamp(item.scaleX??1,0.01,100),scaleY:clamp(item.scaleY??1,0.01,100),rotation:clamp(item.rotation??0,-3600,3600),fill:validColor(item.fill),stroke:validColor(item.stroke,'none'),strokeWidth:clamp(item.strokeWidth??0,0,1000),opacity:clamp(item.opacity??1,0,1),locked:!!item.locked,lockPosition:!!item.lockPosition,lockScale:!!item.lockScale,visible:item.visible!==false};
+  out.nodeModes=Object.fromEntries(Object.entries(item.nodeModes||{}).filter(([k,v])=>/^\d+$/.test(k)&&['corner','smooth','symmetric'].includes(v)).slice(0,30000));
+  if(item.strokeData)out.strokeData=strokeData(item.strokeData);
   out.lockedNodes=Array.isArray(item.lockedNodes)?item.lockedNodes.filter(k=>/^\d+:(x|x1|x2):(y|y1|y2)$/.test(k)).slice(0,30000):[];
   if(image){out.src=item.src;out.imageWidth=clamp(item.imageWidth,1,8000);out.imageHeight=clamp(item.imageHeight,1,8000);out.context=true;}else out.commands=validateCommands(item.commands||[]);
   return out;

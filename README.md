@@ -1,4 +1,4 @@
-# TYPEVA 0.1.0
+# TYPEVA 0.2.0
 
 **Words into works.**
 
@@ -8,7 +8,16 @@ A working local-first font and typography editor, with a Windows desktop wrapper
 
 - Word Designer: compose Latin text from bundled or imported OTF/TTF fonts, then edit individual outline objects.
 - Font Studio: draw Latin glyphs, import outlined SVG, seed from a reference font, or import Latin glyphs from an existing font.
-- Select/move, rectangle, ellipse, pen polygons, freehand filled strokes and node/curve-handle editing. Convert a straight segment to a cubic curve.
+- Pen: click corners, drag Bézier handles, preview the next segment, finish open with Enter or close by clicking the first anchor / Shift+Enter.
+- Curvature Pen: automatic smooth curves with double-click corners. Select with Shift+P.
+- Add/remove anchor tools; curve insertion uses exact de Casteljau subdivision to preserve the outline.
+- Node editing: Corner / Smooth / Symmetric handles, Alt to break a handle, Shift-click and marquee selection across objects, arrows to nudge, Shift+arrows for 10 units, anchor locks, Close Path and Join Endpoints.
+- Freehand smoothing, adjustable width, straight-line mode, temporary Shift straightening at 45° increments and post-draw straightening of strokes created in this version.
+- Zoom tool, cursor-centred Ctrl+scroll, editable zoom percentage, 100%, Fit, Fit glyph/selection, Hand tool and Space-drag panning. These change the view only.
+- Top/left rulers that track pan and zoom. Font units use baseline zero, increasing upwards; Word Designer supports px/mm/in at 96 px/in.
+- Drag guides from rulers; double-click to set an exact position, lock, hide or delete. Manage guides from the inspector. Snap to guides, baseline and nearby anchors; grid snapping is optional.
+- Remembered blank/reference starting preference for new glyphs, selectable reference font and optional ghost reference. Existing glyphs reopen their saved outlines, transforms, strokes and anchor settings.
+- Stable numeric controls update the artwork without rebuilding inputs or scrolling the interface. A continuous field edit is one undo step.
 - Position, scale, rotation, fill, stroke, opacity, visibility, layer duplication and deletion.
 - Whole-letter, position, scale and individual-node locking.
 - Collect unique title letters into a new font project; repeated characters use the last occurrence and are normalised to a 700-unit cap height.
@@ -40,7 +49,7 @@ The `dist/` folder is a static website suitable for free static hosting. Offline
 
 ## Windows
 
-The `Build TYPEVA for Windows` GitHub Actions workflow runs tests and builds a Tauri NSIS `.exe` installer plus the application executable. Successful runs expose a `TYPEVA-0.1.0-Windows-x64` artifact under Actions.
+The `Build TYPEVA for Windows` GitHub Actions workflow runs tests and builds a Tauri NSIS `.exe` installer plus the application executable. Successful runs expose a `TYPEVA-0.2.0-Windows-x64` artifact under Actions.
 
 To compile on Windows, install Rust and the Tauri Windows prerequisites, then run:
 
@@ -49,20 +58,33 @@ npm ci
 npm run tauri build -- --bundles nsis
 ```
 
-The desktop build uses Windows WebView2. The setup package detects the runtime; a machine without it may need internet access during initial setup. The application itself works offline after installation. The portable application executable also requires the WebView2 runtime. Windows artifacts are unsigned in this first release.
+The desktop build uses Windows WebView2. The setup package detects the runtime; a machine without it may need internet access during initial setup. The application itself works offline after installation. The portable application executable also requires the WebView2 runtime. Windows artifacts are unsigned.
 
 ## Format details and current limits
 
 - OTF export writes outlines, Unicode mappings, advances, space and `.notdef`; it exports a partial character set and blocks open contours. Composition kerning is not yet written into the exported OTF.
 - PNG is flattened. PSD has individual named **raster layers**, not live type or vector shapes. SVG has editable vector paths.
-- Adobe-native AI export, PDF, advanced warps/joins, complete Malayalam shaping, variable fonts and cloud sync are not implemented.
+- Adobe-native AI export, PDF, advanced warps/boolean operations, complete Malayalam shaping, variable fonts and cloud sync are not implemented.
 - Development bridge sources are included under `integrations/`: an Illustrator SVG-import script and a Photoshop UXP Smart Object panel. They require host-app testing and are not packaged or verified Adobe plugins. See `integrations/README.md`.
 - First release supports Latin per-character outline composition. Imported complex-script fonts are not equivalent to full shaping support.
 - Project files may include poster/reference images. Browser storage depends on available device space; keep downloadable project backups. Imported font binaries are not embedded in projects; existing outlines reopen, but regenerating a word with the same imported font requires importing it again.
 
 ## Validation
 
-Nine automated geometry/font/import tests verify font round-tripping, closed contours, SVG path normalisation, word collection, fitting, context export, project validation and lock persistence. Browser checks verified local reopening, position locks, flourish reuse, poster exclusion, SVG/PNG/PSD/OTF downloads and a 390px layout. The exported PSD was independently parsed to confirm its dimensions and eight named layers. A production-build check also verified offline reload, blank-glyph drawing, node dragging, conversion to cubic curves and named snapshots with networking disabled.
+23 automated tests verify font round-tripping, exact curve splitting, smooth/symmetric handles, locks, joining transformed paths, closed contours, font-unit conversions, cursor-centred zoom, project validation and saved editor metadata.
+
+Browser regression checks cover reference/blank glyphs, stable number controls and grouped undo, Pen/Curvature editing, anchor insertion/deletion, cross-path marquee selection, joining, nudge/locks, Ctrl+scroll and Space-pan, ruler-created guides, exact positions, straightening, snapping, zoom controls, project reload and SVG/PNG/PSD exports. PSD output is independently parsed to verify layers. Production checks cover offline reload, OTF export, a 900×640 desktop window and a 390px layout.
+
+Run optional browser checks after installing Playwright and a compatible Chromium. The browser test dependencies are not included in the application:
+
+```sh
+npm install --no-save --package-lock=false playwright @sparticuz/chromium
+node scripts/browser-regression.mjs
+npm run build
+node scripts/browser-production.mjs
+```
+
+`PLAYWRIGHT_MODULE` and `CHROMIUM_MODULE` may point to installed module entry files. `TYPEVA_SCREENSHOTS` optionally names a directory for diagnostic screenshots. The Windows workflow runs the automated tests and production build; native Windows interaction still requires a desktop smoke test.
 
 ## Branding and earlier design work
 
