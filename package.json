@@ -14,7 +14,7 @@
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",
-    "ag-psd": "^30.3.0",
+    "ag-psd": "^30.2.0",
     "harfbuzzjs": "1.6.4",
     "opentype.js": "2.0.2",
     "perfect-freehand": "^1.2.3",
