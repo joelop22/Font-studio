@@ -1,10 +1,12 @@
-# TYPEVA 0.3.0
+# TYPEVA 0.3.1
 
 **Words into works.**
 
 A working local-first font and typography editor, with a Windows desktop wrapper. Projects and artwork remain on your device; no account, paid storage, AI service or cloud upload is needed.
 
 ## Working features
+
+- Project workspaces open with an icon-only navigation rail; expand/collapse manually, with tooltips, keyboard-accessible labels and an overlay on small screens.
 
 - Word Designer: compose Latin text from bundled or imported OTF/TTF fonts, then edit individual outline objects.
 - Font Studio Character Setup: English and Malayalam character browsers with letter/mark/number groups, chillus, other script signs, character-name and Unicode search.
@@ -53,7 +55,7 @@ The `dist/` folder is a static website suitable for free static hosting. Offline
 
 ## Windows
 
-The `Build TYPEVA for Windows` GitHub Actions workflow runs tests and builds a Tauri NSIS `.exe` installer plus the application executable. Successful runs expose a `TYPEVA-0.3.0-Windows-x64` artifact under Actions.
+The `Build TYPEVA for Windows` GitHub Actions workflow runs tests and builds a Tauri NSIS `.exe` installer plus the application executable. Successful runs expose a `TYPEVA-0.3.1-Windows-x64` artifact under Actions.
 
 To compile on Windows, install Rust and the Tauri Windows prerequisites, then run:
 

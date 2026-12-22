@@ -1,6 +1,6 @@
 [package]
 name = "typeva"
-version = "0.3.0"
+version = "0.3.1"
 description = "TYPEVA — local font and typography design"
 edition = "2021"
 
