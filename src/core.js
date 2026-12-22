@@ -1,6 +1,7 @@
 import opentype from 'opentype.js';
 import svgpath from 'svgpath';
 import {editorProjectData,strokeData} from './editor-state.js';
+import {ensureStudio,setupDefaults,STYLE_DEFINITIONS,styleDefinition} from './font-studio.js';
 
 // Preserve immutable image strings across undo states instead of re-serialising them.
 export const clone = value => value === null || typeof value !== 'object' ? value : Array.isArray(value) ? value.map(clone) : Object.fromEntries(Object.entries(value).map(([key,item]) => [key,clone(item)]));
@@ -32,17 +33,13 @@ export function validateProject(input) {
   p.createdAt=finite(input.createdAt,Date.now());p.updatedAt=finite(input.updatedAt,Date.now());p.activeChar=String(input.activeChar||'A').slice(0,2);
   p.font={family:String(input.font?.family||'TYPEVA Custom').slice(0,80),style:String(input.font?.style||'Regular').slice(0,40)};
   p.items=input.items.map(item=>validateItem(item));
-  const entries=Object.entries(input.glyphs||{});if(entries.length>2048)throw Error('Too many glyphs.');
-  for (const [char,g] of entries) {
-    if([...char].length!==1)throw Error('Glyph mapping must be a single Unicode character.');
-    p.glyphs[char]={commands:validateCommands(g.commands),advanceWidth:clamp(g.advanceWidth,50,5000)};
-    if(Array.isArray(g.items)&&g.items.length<=500)p.glyphs[char].items=g.items.filter(i=>i.type==='path').map(validateItem);
-  }
+  p.glyphs=validateGlyphMap(input.glyphs);
   for (const [pair,value] of Object.entries(input.kerning||{}).slice(0,5000)) if([...pair].length===2)p.kerning[pair]=clamp(value,-1000,1000);
   if (input.referenceImage && typeof input.referenceImage==='string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(input.referenceImage) && input.referenceImage.length<24000000)p.referenceImage=input.referenceImage;
   Object.assign(p,editorProjectData(input));
-  p.referenceOpacity=clamp(input.referenceOpacity??0.25,0,1);p.glyphAdvanceWidth=clamp(input.glyphAdvanceWidth??800,50,5000);p.textSource=String(input.textSource||'ESTELLA').slice(0,80);p.typeface=['display','sans','serif','imported'].includes(input.typeface)?input.typeface:'display';return p;
+  p.referenceOpacity=clamp(input.referenceOpacity??0.25,0,1);p.glyphAdvanceWidth=clamp(input.glyphAdvanceWidth??800,0,5000);p.textSource=String(input.textSource||'ESTELLA').slice(0,80);p.typeface=['display','sans','serif','imported'].includes(input.typeface)?input.typeface:'display';if(p.mode==='font'){p.fontStudioVersion=input.fontStudioVersion;p.activeStyle=input.activeStyle;p.characterSetup=input.characterSetup;ensureStudio(p);p.fontStyles={};for(const definition of STYLE_DEFINITIONS){const slot=input.fontStyles?.[definition.id];if(!slot||definition.id===p.activeStyle)continue;const glyphs=validateGlyphMap(slot.glyphs),editorGlyphs={};for(const [char,visited] of Object.entries(slot.editorGlyphs||{}).slice(0,2048))if([...char].length===1&&visited===true)editorGlyphs[char]=true;const kerning={};for(const [pair,value] of Object.entries(slot.kerning||{}).slice(0,5000))if([...pair].length===2)kerning[pair]=clamp(value,-1000,1000);p.fontStyles[definition.id]={glyphs,editorGlyphs,kerning,label:String(slot.label||definition.label).slice(0,40)};}}return p;
 }
+export function validateGlyphMap(value={}){const result={};const entries=Object.entries(value||{});if(entries.length>2048)throw Error('Too many glyphs.');for(const [char,g] of entries){if([...char].length!==1)throw Error('Glyph mapping must be a single Unicode character.');const glyph={commands:validateCommands(g.commands),advanceWidth:clamp(g.advanceWidth,0,5000)};if(Array.isArray(g.items)&&g.items.length<=500)glyph.items=g.items.filter(i=>i.type==='path').map(validateItem);result[char]=glyph;}return result;}
 export function validateItem(item) {
   const image=item.type==='image';
   if(image && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.src||'') || item.src.length>24000000))throw Error('Only embedded PNG, JPEG and WebP images are supported.');
@@ -71,7 +68,8 @@ export function parsePath(d,transforms=''){const p=svgpath(d).transform(transfor
  x=c.x;y=c.y;if(t==='M'){sx=x;sy=y;}out.push(c);
  }return validateCommands(out);
 }
-export function fontGlyph(font,char){const g=font.charToGlyph(char);if(g.index===0&&char!==' ')return null;const scale=1000/font.unitsPerEm;return {commands:affine(g.path.commands,[scale,0,0,-scale,0,800]),advanceWidth:(g.advanceWidth||font.unitsPerEm*.5)*scale};}
+export const glyphCanvasWidth=project=>Math.max(1000,Math.min(5000,Number(project.glyphAdvanceWidth)||1000));
+export function fontGlyph(font,char){const g=font.charToGlyph(char);if(g.index===0&&char!==' ')return null;const scale=1000/font.unitsPerEm;return {commands:affine(g.path.commands,[scale,0,0,-scale,0,800]),advanceWidth:(g.advanceWidth??font.unitsPerEm*.5)*scale};}
 export function compose(text,font,{width=1600,height=900,size=240,tracking=0,glyphs={},kerning={}}={}) {
  const result=[];let x=0;let prev='';
  for(const char of [...text].slice(0,80)){const g=glyphs[char]||fontGlyph(font,char);if(!g)throw Error(`The selected font has no ${char} glyph.`);
@@ -89,7 +87,7 @@ export function buildFont(project){const chars=Object.keys(project.glyphs).filte
  const notdef=new opentype.Path();notdef.moveTo(50,0);notdef.lineTo(50,700);notdef.lineTo(550,700);notdef.lineTo(550,0);notdef.close();notdef.moveTo(100,50);notdef.lineTo(500,50);notdef.lineTo(500,650);notdef.lineTo(100,650);notdef.close();
  const glyphs=[new opentype.Glyph({name:'.notdef',advanceWidth:600,path:notdef}),new opentype.Glyph({name:'space',unicode:32,advanceWidth:300,path:new opentype.Path()})];
  for(const char of chars){const g=project.glyphs[char];validateCommands(g.commands);if(!g.commands.length||!closedContours(g.commands))throw Error(`Close the contours of “${char}” before exporting.`);const path=new opentype.Path();path.commands=affine(g.commands,[1,0,0,-1,0,800]);glyphs.push(new opentype.Glyph({name:'uni'+char.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'),unicode:char.codePointAt(0),advanceWidth:Math.round(g.advanceWidth),path}));}
- const font=new opentype.Font({familyName:family,styleName:project.font.style||'Regular',unitsPerEm:1000,ascender:800,descender:-200,glyphs});
+ const font=new opentype.Font({familyName:family,styleName:project.font.style||'Regular',unitsPerEm:1000,ascender:800,descender:-200,glyphs,weightClass:project.activeStyle?styleDefinition(project.activeStyle).weight:400,italicAngle:project.activeStyle&&styleDefinition(project.activeStyle).italic?-12:0});
  return font.toArrayBuffer();
 }
 export const FLOURISHES=[

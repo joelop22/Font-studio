@@ -1,4 +1,4 @@
-# TYPEVA 0.2.0
+# TYPEVA 0.3.0
 
 **Words into works.**
 
@@ -7,7 +7,11 @@ A working local-first font and typography editor, with a Windows desktop wrapper
 ## Working features
 
 - Word Designer: compose Latin text from bundled or imported OTF/TTF fonts, then edit individual outline objects.
-- Font Studio: draw Latin glyphs, import outlined SVG, seed from a reference font, or import Latin glyphs from an existing font.
+- Font Studio Character Setup: English and Malayalam character browsers with letter/mark/number groups, chillus, other script signs, character-name and Unicode search.
+- Compatible reference families, authentic weight and italic/oblique faces, live outline previews, and editable / blank / ghost-reference starting canvases. Unavailable faces are marked clearly.
+- Independent Regular, Bold, Italic and Bold Italic project styles, with protected glyph/all-style copying and separate style export names and OTF weight/italic metadata.
+- Reference imports persist locally without changing saved drawings. Copy a complete character group from a chosen face with existing glyphs skipped by default.
+- Malayalam word proof uses bundled HarfBuzz shaping and Noto Sans Malayalam. Your edited base outlines replace matching reference forms; conjuncts and layout continue to follow the reference font. This is distinct from the outline-only font export.
 - Pen: click corners, drag Bézier handles, preview the next segment, finish open with Enter or close by clicking the first anchor / Shift+Enter.
 - Curvature Pen: automatic smooth curves with double-click corners. Select with Shift+P.
 - Add/remove anchor tools; curve insertion uses exact de Casteljau subdivision to preserve the outline.
@@ -49,7 +53,7 @@ The `dist/` folder is a static website suitable for free static hosting. Offline
 
 ## Windows
 
-The `Build TYPEVA for Windows` GitHub Actions workflow runs tests and builds a Tauri NSIS `.exe` installer plus the application executable. Successful runs expose a `TYPEVA-0.2.0-Windows-x64` artifact under Actions.
+The `Build TYPEVA for Windows` GitHub Actions workflow runs tests and builds a Tauri NSIS `.exe` installer plus the application executable. Successful runs expose a `TYPEVA-0.3.0-Windows-x64` artifact under Actions.
 
 To compile on Windows, install Rust and the Tauri Windows prerequisites, then run:
 
@@ -64,22 +68,23 @@ The desktop build uses Windows WebView2. The setup package detects the runtime; 
 
 - OTF export writes outlines, Unicode mappings, advances, space and `.notdef`; it exports a partial character set and blocks open contours. Composition kerning is not yet written into the exported OTF.
 - PNG is flattened. PSD has individual named **raster layers**, not live type or vector shapes. SVG has editable vector paths.
-- Adobe-native AI export, PDF, advanced warps/boolean operations, complete Malayalam shaping, variable fonts and cloud sync are not implemented.
+- Adobe-native AI export, PDF, advanced warps/boolean operations, complete custom Malayalam font shaping/export, variable font editing/export and cloud sync are not implemented.
 - Development bridge sources are included under `integrations/`: an Illustrator SVG-import script and a Photoshop UXP Smart Object panel. They require host-app testing and are not packaged or verified Adobe plugins. See `integrations/README.md`.
-- First release supports Latin per-character outline composition. Imported complex-script fonts are not equivalent to full shaping support.
-- Project files may include poster/reference images. Browser storage depends on available device space; keep downloadable project backups. Imported font binaries are not embedded in projects; existing outlines reopen, but regenerating a word with the same imported font requires importing it again.
+- Word Designer composes Latin titles. Font Studio edits English and Malayalam Unicode character outlines. Malayalam proof uses the reference font’s shaping; exported OTFs do not include Malayalam substitution or positioning rules and require an explicit outline-only export acknowledgement.
+- Project files may include poster/reference images. Browser storage depends on available device space; keep downloadable project backups. Font Studio reference faces are stored locally, but font binaries are not embedded in downloaded project/workspace backups; moving to another device requires importing those faces again. Word Designer font imports remain session based. Existing vector outlines always reopen independently of the source font.
 
 ## Validation
 
-23 automated tests verify font round-tripping, exact curve splitting, smooth/symmetric handles, locks, joining transformed paths, closed contours, font-unit conversions, cursor-centred zoom, project validation and saved editor metadata.
+35 automated tests verify font round-tripping, exact curve splitting, smooth/symmetric handles, locks, joining transformed paths, closed contours, font-unit conversions, cursor-centred zoom, project validation, style migration/copy isolation, zero-width marks, authentic face coverage, OTF style metadata, Malayalam sign reordering and saved editor metadata.
 
-Browser regression checks cover reference/blank glyphs, stable number controls and grouped undo, Pen/Curvature editing, anchor insertion/deletion, cross-path marquee selection, joining, nudge/locks, Ctrl+scroll and Space-pan, ruler-created guides, exact positions, straightening, snapping, zoom controls, project reload and SVG/PNG/PSD exports. PSD output is independently parsed to verify layers. Production checks cover offline reload, OTF export, a 900×640 desktop window and a 390px layout.
+Browser regression checks cover reference/blank glyphs, stable number controls and grouped undo, Pen/Curvature editing, anchor insertion/deletion, cross-path marquee selection, joining, nudge/locks, Ctrl+scroll and Space-pan, ruler-created guides, exact positions, straightening, snapping, zoom controls, project reload and SVG/PNG/PSD exports. Font Studio browser checks cover v1 database migration, protected replacement/group import, independent styles, Malayalam search/marks, ghost tracing, unavailable faces, word proof controls and locally persisted imports. PSD output is independently parsed to verify layers. Production checks cover offline reload, OTF export, a 900×640 desktop window, a 390px layout and offline lazy-loaded Malayalam WebAssembly proof under the desktop content-security policy.
 
 Run optional browser checks after installing Playwright and a compatible Chromium. The browser test dependencies are not included in the application:
 
 ```sh
 npm install --no-save --package-lock=false playwright @sparticuz/chromium
 node scripts/browser-regression.mjs
+node scripts/browser-font-studio.mjs
 npm run build
 node scripts/browser-production.mjs
 ```
@@ -94,4 +99,4 @@ Earlier Font Studio explorations and screen boards remain in `design/`, `all-win
 
 ## Third-party assets
 
-Manrope and Instrument Serif include their OFL notices under `public/fonts/`. Bundled DejaVu fonts include their license in the same folder. JavaScript dependency notices are in `public/licenses/`. When modifying or distributing a font you import, retain the applicable source-font license and comply with its naming requirements.
+Manrope, Instrument Serif and Noto Sans Malayalam include their OFL notices under `public/fonts/`. The bundled Malayalam Regular/Bold faces are static instances of the upstream Noto Sans Malayalam variable font; provenance is recorded in `public/fonts/TYPEVA-REFERENCE-FONTS.md`. Bundled DejaVu fonts include their license in the same folder. JavaScript dependency notices and the HarfBuzz license are in `public/licenses/`. When modifying or distributing a font you import, retain the applicable source-font license and comply with its naming requirements.
