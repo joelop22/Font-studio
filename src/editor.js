@@ -1,5 +1,6 @@
 import * as c from './core.js';
 import * as g from './path-edit.js';
+import {syncTextPaths} from './text-path.js';
 import {editorSettings} from './editor-state.js';
 const $=id=>document.getElementById(id),pt=g.point;
 const labels={select:'Select / move (V)',node:'Edit anchors (N)',pen:'Pen (P)',curvature:'Curvature Pen (Shift+P)',add:'Add anchor (+)',remove:'Remove anchor (−)',brush:'Freehand (B)',rect:'Rectangle (R)',ellipse:'Ellipse (O)',hand:'Hand (H / Space)',zoom:'Zoom (Z / Alt to zoom out)'};
@@ -39,7 +40,7 @@ export class EditorController{
   if(selection){const items=font?this.p.items.filter(i=>i.type==='path'&&i.visible!==false):this.item?[this.item]:[];if(!items.length){this.toast('Select artwork to fit it in view.');return;}const bs=items.map(c.itemBounds);box={x:Math.min(...bs.map(b=>b.x)),y:Math.min(...bs.map(b=>b.y))};box.width=Math.max(...bs.map(b=>b.x+b.width))-box.x;box.height=Math.max(...bs.map(b=>b.y+b.height))-box.y;}
   this.p.editorViewport={scale:c.clamp(Math.min(Math.max(60,width-110)/Math.max(1,box.width),Math.max(60,height-100)/Math.max(1,box.height)),.02,32),cx:box.x+box.width/2,cy:box.y+box.height/2,fit:!selection};this.render();
  }
- render(){if(!this.active||!$('canvas'))return;const svg=$('canvas'),surface=svg.parentNode;
+ render(){if(!this.active||!$('canvas'))return;syncTextPaths(this.p);const svg=$('canvas'),surface=svg.parentNode;
   if(this.surface!==surface){this.resize?.disconnect();this.surface=surface;this.resize=new ResizeObserver(()=>{if(this.active&&$('canvas')){if(this.view.fit)this.fit();else this.render();}});this.resize.observe(surface);}
   const {width,height}=this.dimensions();if(this.view.fit){const fw=this.p.mode==='font'?c.glyphCanvasWidth(this.p):this.p.width,fh=this.p.mode==='font'?1000:this.p.height;this.p.editorViewport={scale:c.clamp(Math.min(Math.max(60,width-110)/fw,Math.max(60,height-100)/fh),.02,32),cx:fw/2,cy:fh/2,fit:true};}
   const v=g.viewportBox(this.view,width,height),scale=this.view.scale,font=this.p.mode==='font',pw=font?c.glyphCanvasWidth(this.p):this.p.width,ph=font?1000:this.p.height,sw=n=>n/scale;
@@ -48,6 +49,7 @@ export class EditorController{
   if(font&&this.p.referenceImage)html+=`<image href="${this.p.referenceImage}" width="1000" height="1000" opacity="${this.p.referenceOpacity??.25}" pointer-events="none"/>`;
   if(font&&this.settings.ghostReference&&this.reference()){const ref=c.fontGlyph(this.reference(),this.p.activeChar);if(ref)html+=`<path class="ghost-reference" d="${c.pathD(ref.commands)}" fill="#9174cd" opacity=".19" pointer-events="none"/>`;}
   if(font&&this.s.guides){for(const [y,label] of [[0,'Ascender 800'],[100,'Cap height 700'],[300,'x-height 500'],[800,'Baseline 0'],[1000,'Descender −200']])html+=`<line class="metric-guide" x1="0" x2="${pw}" y1="${y}" y2="${y}" stroke="#5d4874" stroke-width="${sw(y===800?1.3:.7)}" stroke-dasharray="${sw(5)} ${sw(5)}"/><text class="metric-label" x="${sw(8)}" y="${y-sw(5)}" font-size="${sw(10)}" fill="#756180" pointer-events="none">${label}</text>`;}
+  const textLayout=this.p.textPaths?.find(layout=>layout.id===this.item?.pathTextId);if(textLayout&&!textLayout.guideId)html+=`<path class="text-baseline" d="${c.pathD(textLayout.commands)}" fill="none" stroke="#9b7bd1" stroke-width="${sw(1)}" stroke-dasharray="${sw(6)} ${sw(4)}" pointer-events="none"/>`;
   for(const item of this.p.items.filter(i=>i.visible!==false))html+=`<g class="object" data-object="${item.id}" transform="${c.transform(item)}" opacity="${item.opacity}">${item.type==='image'?`<image href="${item.src}" width="${item.imageWidth}" height="${item.imageHeight}"/>`:`<path d="${c.pathD(item.commands)}" fill="${item.fill}" stroke="${item.stroke}" stroke-width="${item.strokeWidth||0}"/>`}</g>`;
   if(this.item?.visible!==false&&this.item){const a=c.itemBounds(this.item);html+=`<rect class="selection" x="${a.x-sw(3)}" y="${a.y-sw(3)}" width="${a.width+sw(6)}" height="${a.height+sw(6)}" stroke-width="${sw(1)}" stroke-dasharray="${sw(5)} ${sw(4)}"/>`;}
   if(this.settings.guidesVisible){for(const guide of this.p.guides.filter(x=>!x.hidden)){const lock=guide.locked||this.settings.guidesLocked;const line=guide.axis==='x'?`x1="${guide.position}" x2="${guide.position}" y1="${v.y}" y2="${v.y+v.height}"`:`x1="${v.x}" x2="${v.x+v.width}" y1="${guide.position}" y2="${guide.position}"`;html+=`<g data-guide="${guide.id}" class="user-guide ${lock?'locked':''}"><line ${line} stroke="transparent" stroke-width="${sw(12)}"/><line ${line} stroke="${lock?'#7397a7':'#00a5bc'}" stroke-width="${sw(1)}" pointer-events="none"/></g>`;}}
@@ -100,7 +102,7 @@ export class EditorController{
    if(item?.type==='path'){this.s.selection=item.id;this.nodes=[];this.s.node=null;this.refreshInspector();this.render();return;}
    this.capture(e,{kind:'marquee',start:p,before,nodes:e.shiftKey?c.clone(this.nodes):[]});return;
   }
-  this.nodes=[];this.s.node=null;this.s.selection=item?.id||null;if(item&&!item.locked&&!item.lockPosition)this.capture(e,{kind:'move',item,start:p,x:item.x,y:item.y,before});else this.refreshInspector();this.render();
+  this.nodes=[];this.s.node=null;this.s.selection=item?.id||null;if(item&&!item.locked&&!item.lockPosition&&!item.pathTextId)this.capture(e,{kind:'move',item,start:p,x:item.x,y:item.y,before});else this.refreshInspector();this.render();
  }
  penDown(e,p){let d=this.drawing;if(d&&d.points.length>=3&&g.dist(p,d.points[0])*this.view.scale<10){this.finishDraft(true);return;}
   if(d&&d.kind==='curvature'&&performance.now()-(this.lastPenClick||0)<350&&g.dist(p,d.points.at(-1))*this.view.scale<10){d.points.at(-1).corner=!d.points.at(-1).corner;this.updateDraft();this.render();return;}this.lastPenClick=performance.now();
@@ -167,7 +169,7 @@ export class EditorController{
   if(e.target.closest('.nav')&&[' ','Enter'].includes(e.key))return;if(!this.active)return;if(e.code==='Space'){e.preventDefault();this.space=true;this.cursor();return;}
   if(key==='escape'){e.preventDefault();if(this.drag)this.cancel();else if(this.drawing)this.cancelDraft();else{this.nodes=[];this.s.selection=null;this.refreshInspector();this.render();}return;}
   if(key==='enter'&&this.drawing){e.preventDefault();this.finishDraft(e.shiftKey);return;}
-  if(['arrowleft','arrowright','arrowup','arrowdown'].includes(key)){e.preventDefault();const step=e.shiftKey?10:1,delta=pt(key==='arrowleft'?-step:key==='arrowright'?step:0,key==='arrowup'?-step:key==='arrowdown'?step:0);if(this.s.tool==='node'&&this.nodes.length)this.mutate(()=>{for(const id of new Set(this.nodes.map(n=>n.itemId))){const item=this.p.items.find(i=>i.id===id);if(item.locked)continue;this.remapNodes(id,g.moveAnchors(item,this.nodes.filter(n=>n.itemId===id).map(n=>n.index),g.localDelta(delta,item)));}});else if(this.item&&!this.item.locked&&!this.item.lockPosition)this.mutate(()=>{this.item.x+=delta.x;this.item.y+=delta.y;});return;}
+  if(['arrowleft','arrowright','arrowup','arrowdown'].includes(key)){e.preventDefault();const step=e.shiftKey?10:1,delta=pt(key==='arrowleft'?-step:key==='arrowright'?step:0,key==='arrowup'?-step:key==='arrowdown'?step:0);if(this.s.tool==='node'&&this.nodes.length)this.mutate(()=>{for(const id of new Set(this.nodes.map(n=>n.itemId))){const item=this.p.items.find(i=>i.id===id);if(item.locked)continue;this.remapNodes(id,g.moveAnchors(item,this.nodes.filter(n=>n.itemId===id).map(n=>n.index),g.localDelta(delta,item)));}});else if(this.item&&!this.item.locked&&!this.item.lockPosition&&!this.item.pathTextId)this.mutate(()=>{this.item.x+=delta.x;this.item.y+=delta.y;});return;}
   if(key==='delete'||key==='backspace'){e.preventDefault();if(this.s.tool==='node'&&this.nodes.length)this.action('remove-selected').catch(error=>this.toast(error.message,true));else this.invoke('delete-item');return;}
   if(mod&&key==='0'){e.preventDefault();this.fit();this.changed();return;}if(mod&&key==='1'){e.preventDefault();this.zoom(1/this.view.scale);return;}
   const tool={v:'select',n:'node',p:e.shiftKey?'curvature':'pen',b:'brush',r:'rect',o:'ellipse',h:'hand',z:'zoom','+':'add','=':'add','-':'remove'}[key];if(tool&&!mod){e.preventDefault();this.finishDraft();this.s.tool=tool;this.nodes=[];this.s.node=null;this.renderPage();}

@@ -2,6 +2,7 @@ import opentype from 'opentype.js';
 import svgpath from 'svgpath';
 import {editorProjectData,strokeData} from './editor-state.js';
 import {ensureStudio,setupDefaults,STYLE_DEFINITIONS,styleDefinition} from './font-studio.js';
+import {validateTextPaths} from './text-path.js';
 
 // Preserve immutable image strings across undo states instead of re-serialising them.
 export const clone = value => value === null || typeof value !== 'object' ? value : Array.isArray(value) ? value.map(clone) : Object.fromEntries(Object.entries(value).map(([key,item]) => [key,clone(item)]));
@@ -25,14 +26,14 @@ export function validateCommands(commands) {
 }
 export function validColor(color, fallback='#171719') { return /^#[0-9a-f]{6}$/i.test(color) || color==='none' ? color : fallback; }
 export function validateProject(input) {
-  if (!input || input.schema!=='typeva' || input.version!==1 || !['word','font'].includes(input.mode)) throw Error('Choose a TYPEVA .typeva project (version 1).');
+  if (!input || input.schema!=='typeva' || ![1,2].includes(input.version) || !['word','font'].includes(input.mode)) throw Error('Choose a TYPEVA .typeva project (version 1 or 2).');
   if (!Array.isArray(input.items) || input.items.length>500) throw Error('A project supports up to 500 objects.');
-  const p=newProject(input.mode,String(input.name||'Imported project').slice(0,100));
+  const p=newProject(input.mode,String(input.name||'Imported project').slice(0,100));p.version=input.version;
   p.id=typeof input.id==='string' && /^[\w-]{1,80}$/.test(input.id)?input.id:uid();
   p.width=clamp(input.width,100,8000);p.height=clamp(input.height,100,8000);p.background=validColor(input.background,'#f5f2ec');
   p.createdAt=finite(input.createdAt,Date.now());p.updatedAt=finite(input.updatedAt,Date.now());p.activeChar=String(input.activeChar||'A').slice(0,2);
   p.font={family:String(input.font?.family||'TYPEVA Custom').slice(0,80),style:String(input.font?.style||'Regular').slice(0,40)};
-  p.items=input.items.map(item=>validateItem(item));
+  p.items=input.items.map(item=>validateItem(item));if(new Set(p.items.map(i=>i.id)).size!==p.items.length)throw Error('Project objects need unique identities.');if(p.mode==='word'){p.textPaths=validateTextPaths(input.textPaths,p.items);if(p.textPaths.length||p.items.some(i=>i.layoutGuide))p.version=2;}
   p.glyphs=validateGlyphMap(input.glyphs);
   for (const [pair,value] of Object.entries(input.kerning||{}).slice(0,5000)) if([...pair].length===2)p.kerning[pair]=clamp(value,-1000,1000);
   if (input.referenceImage && typeof input.referenceImage==='string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(input.referenceImage) && input.referenceImage.length<24000000)p.referenceImage=input.referenceImage;
@@ -43,9 +44,11 @@ export function validateGlyphMap(value={}){const result={};const entries=Object.
 export function validateItem(item) {
   const image=item.type==='image';
   if(image && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.src||'') || item.src.length>24000000))throw Error('Only embedded PNG, JPEG and WebP images are supported.');
-  const out={id:uid(),type:image?'image':'path',name:String(item.name||'Path').slice(0,100),char:String(item.char||'').slice(0,2),x:clamp(item.x??0,-50000,50000),y:clamp(item.y??0,-50000,50000),scaleX:clamp(item.scaleX??1,0.01,100),scaleY:clamp(item.scaleY??1,0.01,100),rotation:clamp(item.rotation??0,-3600,3600),fill:validColor(item.fill),stroke:validColor(item.stroke,'none'),strokeWidth:clamp(item.strokeWidth??0,0,1000),opacity:clamp(item.opacity??1,0,1),locked:!!item.locked,lockPosition:!!item.lockPosition,lockScale:!!item.lockScale,visible:item.visible!==false};
+  const out={id:typeof item.id==='string'&&/^[\w-]{1,80}$/.test(item.id)?item.id:uid(),type:image?'image':'path',name:String(item.name||'Path').slice(0,100),char:String(item.char||'').slice(0,2),x:clamp(item.x??0,-50000,50000),y:clamp(item.y??0,-50000,50000),scaleX:clamp(item.scaleX??1,0.01,100),scaleY:clamp(item.scaleY??1,0.01,100),rotation:clamp(item.rotation??0,-3600,3600),fill:validColor(item.fill),stroke:validColor(item.stroke,'none'),strokeWidth:clamp(item.strokeWidth??0,0,1000),opacity:clamp(item.opacity??1,0,1),locked:!!item.locked,lockPosition:!!item.lockPosition,lockScale:!!item.lockScale,visible:item.visible!==false};
   out.nodeModes=Object.fromEntries(Object.entries(item.nodeModes||{}).filter(([k,v])=>/^\d+$/.test(k)&&['corner','smooth','symmetric'].includes(v)).slice(0,30000));
   if(item.strokeData)out.strokeData=strokeData(item.strokeData);
+  if(item.cornerRounding){const value=item.cornerRounding;out.cornerRounding={commands:validateCommands(value.commands),radius:clamp(value.radius,0,10000),indices:Array.isArray(value.indices)?value.indices.filter(n=>Number.isInteger(n)&&n>=0&&n<30000).slice(0,30000):null,nodeModes:Object.fromEntries(Object.entries(value.nodeModes||{}).filter(([k,v])=>/^\d+$/.test(k)&&['corner','smooth','symmetric'].includes(v))),lockedNodes:Array.isArray(value.lockedNodes)?value.lockedNodes.filter(k=>/^\d+:(x|x1|x2):(y|y1|y2)$/.test(k)):[]};}
+  if(typeof item.pathTextId==='string'&&/^[\w-]{1,80}$/.test(item.pathTextId))out.pathTextId=item.pathTextId;out.layoutGuide=!!item.layoutGuide;
   out.lockedNodes=Array.isArray(item.lockedNodes)?item.lockedNodes.filter(k=>/^\d+:(x|x1|x2):(y|y1|y2)$/.test(k)).slice(0,30000):[];
   if(image){out.src=item.src;out.imageWidth=clamp(item.imageWidth,1,8000);out.imageHeight=clamp(item.imageHeight,1,8000);out.context=true;}else out.commands=validateCommands(item.commands||[]);
   return out;
@@ -59,10 +62,10 @@ export function itemMatrix(i){const a=i.rotation*Math.PI/180;return [Math.cos(a)
 export const transform = item => `matrix(${itemMatrix(item).join(' ')})`;
 export function bounds(commands){const p=new opentype.Path();p.commands=clone(commands);const b=p.getBoundingBox();return {x:b.x1,y:b.y1,width:Math.max(0,b.x2-b.x1),height:Math.max(0,b.y2-b.y1)};}
 export function itemBounds(item){return bounds(affine(item.type==='image'?rect(0,0,item.imageWidth,item.imageHeight):item.commands,itemMatrix(item)));}
-export function fitItems(items,width,height,padding=80){const visible=items.filter(i=>i.visible!==false&&i.type!=='image');if(!visible.length)return;
+export function fitItems(items,width,height,padding=80){const visible=items.filter(i=>i.visible!==false&&i.type!=='image'&&!i.layoutGuide);if(!visible.length)return;
  const bs=visible.map(itemBounds),minX=Math.min(...bs.map(b=>b.x)),minY=Math.min(...bs.map(b=>b.y)),maxX=Math.max(...bs.map(b=>b.x+b.width)),maxY=Math.max(...bs.map(b=>b.y+b.height));
  const s=Math.min((width-padding*2)/Math.max(maxX-minX,1),(height-padding*2)/Math.max(maxY-minY,1),4);
- visible.forEach(i=>{i.x=(i.x-minX)*s+(width-(maxX-minX)*s)/2;i.y=(i.y-minY)*s+(height-(maxY-minY)*s)/2;i.scaleX*=s;i.scaleY*=s;});}
+ items.filter(i=>i.visible!==false&&i.type!=='image').forEach(i=>{i.x=(i.x-minX)*s+(width-(maxX-minX)*s)/2;i.y=(i.y-minY)*s+(height-(maxY-minY)*s)/2;i.scaleX*=s;i.scaleY*=s;});return [s,0,0,s,-minX*s+(width-(maxX-minX)*s)/2,-minY*s+(height-(maxY-minY)*s)/2];}
 export function parsePath(d,transforms=''){const p=svgpath(d).transform(transforms).abs().unshort().unarc();if(p.err)throw Error(p.err);let x=0,y=0,sx=0,sy=0;const out=[];
  for(const s of p.segments){const t=s[0];let c;if(t==='M'||t==='L'){c={type:t,x:s[1],y:s[2]};}else if(t==='H')c={type:'L',x:s[1],y};else if(t==='V')c={type:'L',x,y:s[1]};else if(t==='C')c={type:'C',x1:s[1],y1:s[2],x2:s[3],y2:s[4],x:s[5],y:s[6]};else if(t==='Q')c={type:'Q',x1:s[1],y1:s[2],x:s[3],y:s[4]};else if(t==='Z'){out.push({type:'Z'});x=sx;y=sy;continue;}else throw Error('Unsupported path command: '+t);
  x=c.x;y=c.y;if(t==='M'){sx=x;sy=y;}out.push(c);
@@ -96,6 +99,6 @@ export const FLOURISHES=[
  {name:'Ribbon',commands:[{type:'M',x:0,y:40},{type:'C',x1:170,y1:-25,x2:340,y2:105,x:500,y:40},{type:'L',x:480,y:80},{type:'C',x1:320,y1:140,x2:160,y2:10,x:20,y:75},{type:'L',x:55,y:55},{type:'Z'}]}
 ];
 export function renderSVG(project,{transparent=true,includeContext=false}={}){const background=transparent?'':`<rect width="100%" height="100%" fill="${validColor(project.background,'#f5f2ec')}"/>`;
- const objects=project.items.filter(i=>i.visible!==false&&(!i.context||includeContext)).map(i=>i.type==='image'?`<image href="${esc(i.src)}" width="${i.imageWidth}" height="${i.imageHeight}" transform="${transform(i)}" opacity="${i.opacity}"/>`:`<path d="${pathD(i.commands)}" transform="${transform(i)}" fill="${validColor(i.fill)}" stroke="${validColor(i.stroke,'none')}" stroke-width="${finite(i.strokeWidth)}" opacity="${i.opacity}"/>`).join('');
+ const objects=project.items.filter(i=>i.visible!==false&&!i.layoutGuide&&(!i.context||includeContext)).map(i=>i.type==='image'?`<image href="${esc(i.src)}" width="${i.imageWidth}" height="${i.imageHeight}" transform="${transform(i)}" opacity="${i.opacity}"/>`:`<path d="${pathD(i.commands)}" transform="${transform(i)}" fill="${validColor(i.fill)}" stroke="${validColor(i.stroke,'none')}" stroke-width="${finite(i.strokeWidth)}" opacity="${i.opacity}"/>`).join('');
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${project.width}" height="${project.height}" viewBox="0 0 ${project.width} ${project.height}">${background}${objects}</svg>`;
 }

@@ -21,7 +21,7 @@ export async function psd(project,{transparent=true,includeContext=false}={}) {
  const {initializeCanvas,writePsd}=await import('ag-psd');initializeCanvas((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
  const composite=await raster(project,{transparent,includeContext}),children=[];
  if(!transparent){const c=document.createElement('canvas');c.width=project.width;c.height=project.height;c.getContext('2d').fillStyle=validColor(project.background,'#f5f2ec');c.getContext('2d').fillRect(0,0,c.width,c.height);children.push({name:'Background',canvas:c});}
- for(const item of project.items.filter(i=>i.visible!==false&&(!i.context||includeContext))){
+ for(const item of project.items.filter(i=>i.visible!==false&&!i.layoutGuide&&(!i.context||includeContext))){
   const b=itemBounds(item),pad=Math.ceil((item.strokeWidth||0)*Math.max(item.scaleX,item.scaleY)/2)+3;
   const left=Math.max(0,Math.floor(b.x-pad)),top=Math.max(0,Math.floor(b.y-pad)),right=Math.min(project.width,Math.ceil(b.x+b.width+pad)),bottom=Math.min(project.height,Math.ceil(b.y+b.height+pad));
   if(right<=left||bottom<=top)continue;const c=document.createElement('canvas');c.width=right-left;c.height=bottom-top;

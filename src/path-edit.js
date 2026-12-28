@@ -36,7 +36,7 @@ export function splitSegment(item,segment){if(item.locked)throw Error('Unlock th
  else if(s.type==='Q'){const a=lerp(s.p0,s.c1,t),b=lerp(s.c1,s.p1,t),m=lerp(a,b,t);replacement=[{type:'Q',x1:a.x,y1:a.y,x:m.x,y:m.y},{type:'Q',x1:b.x,y1:b.y,x:s.p1.x,y:s.p1.y}];}
  else{const a=lerp(s.p0,s.c1,t),b=lerp(s.c1,s.c2,t),c2=lerp(s.c2,s.p1,t),d=lerp(a,b,t),e=lerp(b,c2,t),m=lerp(d,e,t);replacement=[{type:'C',x1:a.x,y1:a.y,x2:d.x,y2:d.y,x:m.x,y:m.y},{type:'C',x1:e.x,y1:e.y,x2:c2.x,y2:c2.y,x:s.p1.x,y:s.p1.y}];}
  item.commands.splice(index,1,...replacement);item.lockedNodes=remapKeys(item.lockedNodes,index,1);
- item.nodeModes=Object.fromEntries(Object.entries(item.nodeModes||{}).map(([k,v])=>[Number(k)>=index?Number(k)+1:Number(k),v]));item.nodeModes[index]='smooth';delete item.strokeData;return index;
+ item.nodeModes=Object.fromEntries(Object.entries(item.nodeModes||{}).map(([k,v])=>[Number(k)>=index?Number(k)+1:Number(k),v]));item.nodeModes[index]='smooth';delete item.strokeData;delete item.cornerRounding;return index;
 }
 
 // Nodes retain control handles, locks and source indices when topology changes.
@@ -59,7 +59,7 @@ export function rebuild(item,paths,{keepStroke=false}={}){const commands=[],lock
   for(let i=1;i<p.nodes.length;i++)add(p.nodes[i-1],p.nodes[i]);
   if(p.closed){const last=p.nodes.at(-1);if(last.out||first.in)add(last,first,true);commands.push({type:'Z'});}
  }
- item.commands=commands;item.lockedNodes=lockedNodes;item.nodeModes=nodeModes;if(!keepStroke)delete item.strokeData;return map;
+ item.commands=commands;item.lockedNodes=lockedNodes;item.nodeModes=nodeModes;if(!keepStroke)delete item.strokeData;delete item.cornerRounding;return map;
 }
 export function anchors(item){return contours(item).flatMap(p=>p.nodes.map((n,i)=>({...n,path:p,endpoint:!p.closed&&(i===0||i===p.nodes.length-1)})));}
 export function moveAnchors(item,indices,delta){const paths=contours(item),set=new Set(indices);for(const p of paths)for(const n of p.nodes)if(set.has(n.index)&&!n.locked){n.x+=delta.x;n.y+=delta.y;for(const k of ['in','out'])if(n[k]){n[k].x+=delta.x;n[k].y+=delta.y;}}return rebuild(item,paths);}
